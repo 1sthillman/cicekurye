@@ -24,6 +24,8 @@ Thumbs.db
 # Firebase
 .firebase/
 app/.firebase/
+*firebase-adminsdk*.json
+rulopos-firebase-adminsdk*.json
 
 # Vercel
 .vercel/
