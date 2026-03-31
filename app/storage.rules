@@ -1,0 +1,56 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isValidImageSize() {
+      return request.resource.size < 5 * 1024 * 1024; // 5MB
+    }
+    
+    function isValidImageType() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    // Product images
+    match /products/{floweristId}/{imageId} {
+      allow read: if true; // Public read
+      allow write: if isAuthenticated() && 
+                     request.auth.uid == floweristId &&
+                     isValidImageSize() &&
+                     isValidImageType();
+      allow delete: if isAuthenticated() && request.auth.uid == floweristId;
+    }
+    
+    // Order images
+    match /orders/{orderId}/{imageId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+                     isValidImageSize() &&
+                     isValidImageType();
+      allow delete: if isAuthenticated();
+    }
+    
+    // User avatars
+    match /avatars/{userId} {
+      allow read: if true; // Public read
+      allow write: if isAuthenticated() && 
+                     request.auth.uid == userId &&
+                     isValidImageSize() &&
+                     isValidImageType();
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Message images
+    match /messages/{conversationId}/{imageId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() &&
+                     isValidImageSize() &&
+                     isValidImageType();
+      allow delete: if isAuthenticated();
+    }
+  }
+}

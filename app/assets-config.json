@@ -1,0 +1,13 @@
+{
+  "android": {
+    "icon": {
+      "sources": ["icon.png"],
+      "background": "#2d5a27",
+      "foreground": "icon.png"
+    },
+    "splash": {
+      "sources": ["icon.png"],
+      "background": "#2d5a27"
+    }
+  }
+}

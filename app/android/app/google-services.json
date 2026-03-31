@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "85120295095",
+    "project_id": "rulopos",
+    "storage_bucket": "rulopos.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:85120295095:android:d77423af4f848924ffad32",
+        "android_client_info": {
+          "package_name": "com.cicekurye.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "85120295095-8bhq6j0igi5ek9005s8jt18uuobd46o9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cicekurye.app",
+            "certificate_hash": "68e53671fc52d9832c7f42ef2f201b2a087d0c92"
+          }
+        },
+        {
+          "client_id": "85120295095-ct7vruvr6lrjmt1tvhs6mnkhnesdrp6t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVs1IGh6K9sIp1DmxzFiCkrdHM8waZrWA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "85120295095-ct7vruvr6lrjmt1tvhs6mnkhnesdrp6t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

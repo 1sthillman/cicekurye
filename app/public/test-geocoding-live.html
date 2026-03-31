@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geocoding Live Test - RuloPOS</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .test-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .test-card h2 {
+            color: #2d5a27;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        .test-card p {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        input, textarea, button {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        button {
+            background: #2d5a27;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        button:hover {
+            background: #234a1f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 90, 39, 0.3);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        .success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 2px solid #17a2b8;
+            color: #0c5460;
+        }
+        .loading {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+        }
+        .status-bar {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+        .status-label {
+            font-weight: 600;
+            color: #333;
+        }
+        .status-value {
+            color: #666;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .badge-success {
+            background: #28a745;
+            color: white;
+        }
+        .badge-error {
+            background: #dc3545;
+            color: white;
+        }
+        .badge-pending {
+            background: #ffc107;
+            color: #333;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ Geocoding Canlı Test</h1>
+        
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-label">Nominatim API</span>
+                <span class="badge badge-pending" id="nominatim-status">Test Edilmedi</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">OSRM API</span>
+                <span class="badge badge-pending" id="osrm-status">Test Edilmedi</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Toplam Test</span>
+                <span class="status-value" id="test-count">0 / 0</span>
+            </div>
+        </div>
+
+        <div class="test-grid">
+            <!-- Test 1: Forward Geocoding -->
+            <div class="test-card">
+                <h2>📍 Test 1: Adres → Koordinat</h2>
+                <p>Türkçe adres girin, koordinatları görelim</p>
+                <input type="text" id="address1" placeholder="Kadıköy, İstanbul" value="Kadıköy, İstanbul">
+                <button onclick="testForward()">Test Et</button>
+                <div id="result1"></div>
+            </div>
+
+            <!-- Test 2: Reverse Geocoding -->
+            <div class="test-card">
+                <h2>📍 Test 2: Koordinat → Adres</h2>
+                <p>Koordinat girin, adresi görelim</p>
+                <input type="number" id="lat2" placeholder="Enlem" value="41.0082" step="0.0001">
+                <input type="number" id="lng2" placeholder="Boylam" value="28.9784" step="0.0001">
+                <button onclick="testReverse()">Test Et</button>
+                <div id="result2"></div>
+            </div>
+
+            <!-- Test 3: Distance Calculation -->
+            <div class="test-card">
+                <h2>🚗 Test 3: Mesafe Hesaplama</h2>
+                <p>İki adres arası gerçek yol mesafesi</p>
+                <input type="text" id="from3" placeholder="Başlangıç" value="Kadıköy, İstanbul">
+                <input type="text" id="to3" placeholder="Bitiş" value="Beşiktaş, İstanbul">
+                <button onclick="testDistance()">Test Et</button>
+                <div id="result3"></div>
+            </div>
+
+            <!-- Test 4: Different Formats -->
+            <div class="test-card">
+                <h2>📝 Test 4: Farklı Formatlar</h2>
+                <p>Çeşitli adres formatlarını test et</p>
+                <button onclick="testFormats()">Tüm Formatları Test Et</button>
+                <div id="result4"></div>
+            </div>
+
+            <!-- Test 5: Settings Scenario -->
+            <div class="test-card">
+                <h2>⚙️ Test 5: Ayarlar Senaryosu</h2>
+                <p>Çiçekçi dükkan konumu ekliyor</p>
+                <textarea id="shop-address" placeholder="Dükkan adresi girin">Kadıköy Çiçekçilik, Moda Caddesi No:123, Kadıköy, İstanbul</textarea>
+                <button onclick="testSettingsScenario()">Senaryoyu Test Et</button>
+                <div id="result5"></div>
+            </div>
+
+            <!-- Test 6: Order Scenario -->
+            <div class="test-card">
+                <h2>📦 Test 6: Sipariş Senaryosu</h2>
+                <p>Yeni sipariş oluşturma akışı</p>
+                <input type="text" id="shop-loc" placeholder="Çiçekçi konumu" value="Kadıköy, İstanbul">
+                <input type="text" id="customer-loc" placeholder="Müşteri adresi" value="Beşiktaş Meydanı, İstanbul">
+                <button onclick="testOrderScenario()">Senaryoyu Test Et</button>
+                <div id="result6"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let testsPassed = 0;
+        let testsTotal = 0;
+
+        function updateStatus(api, success) {
+            const badge = document.getElementById(`${api}-status`);
+            if (success) {
+                badge.className = 'badge badge-success';
+                badge.textContent = '✅ Çalışıyor';
+            } else {
+                badge.className = 'badge badge-error';
+                badge.textContent = '❌ Hata';
+            }
+        }
+
+        function updateTestCount() {
+            document.getElementById('test-count').textContent = `${testsPassed} / ${testsTotal}`;
+        }
+
+        async function testForward() {
+            const address = document.getElementById('address1').value;
+            const resultDiv = document.getElementById('result1');
+            
+            resultDiv.innerHTML = '<div class="result loading">⏳ Test ediliyor...</div>';
+            testsTotal++;
+            updateTestCount();
+
+            try {
+                const url = new URL('https://nominatim.openstreetmap.org/search');
+                url.searchParams.append('q', `${address}, Turkey`);
+                url.searchParams.append('format', 'json');
+                url.searchParams.append('limit', '1');
+                url.searchParams.append('accept-language', 'tr');
+
+                const response = await fetch(url.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    const result = data[0];
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Başarılı!</strong><br>
+                            <strong>Koordinat:</strong> ${result.lat}, ${result.lon}<br>
+                            <strong>Adres:</strong> ${result.display_name}<br>
+                            <a href="https://www.google.com/maps?q=${result.lat},${result.lon}" target="_blank">📍 Haritada Aç</a>
+                        </div>
+                    `;
+                    updateStatus('nominatim', true);
+                    testsPassed++;
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ Sonuç bulunamadı</div>';
+                    updateStatus('nominatim', false);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Hata: ${error.message}</div>`;
+                updateStatus('nominatim', false);
+            }
+            updateTestCount();
+        }
+
+        async function testReverse() {
+            const lat = document.getElementById('lat2').value;
+            const lng = document.getElementById('lng2').value;
+            const resultDiv = document.getElementById('result2');
+            
+            resultDiv.innerHTML = '<div class="result loading">⏳ Test ediliyor...</div>';
+            testsTotal++;
+            updateTestCount();
+
+            try {
+                const url = new URL('https://nominatim.openstreetmap.org/reverse');
+                url.searchParams.append('lat', lat);
+                url.searchParams.append('lon', lng);
+                url.searchParams.append('format', 'json');
+                url.searchParams.append('accept-language', 'tr');
+
+                const response = await fetch(url.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+
+                const data = await response.json();
+
+                if (data && data.display_name) {
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Başarılı!</strong><br>
+                            <strong>Adres:</strong> ${data.display_name}<br>
+                            <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank">📍 Haritada Aç</a>
+                        </div>
+                    `;
+                    updateStatus('nominatim', true);
+                    testsPassed++;
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ Adres bulunamadı</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Hata: ${error.message}</div>`;
+            }
+            updateTestCount();
+        }
+
+        async function testDistance() {
+            const from = document.getElementById('from3').value;
+            const to = document.getElementById('to3').value;
+            const resultDiv = document.getElementById('result3');
+            
+            resultDiv.innerHTML = '<div class="result loading">⏳ Test ediliyor...</div>';
+            testsTotal++;
+            updateTestCount();
+
+            try {
+                // Geocode from
+                const fromUrl = new URL('https://nominatim.openstreetmap.org/search');
+                fromUrl.searchParams.append('q', `${from}, Turkey`);
+                fromUrl.searchParams.append('format', 'json');
+                fromUrl.searchParams.append('limit', '1');
+
+                const fromResponse = await fetch(fromUrl.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+                const fromData = await fromResponse.json();
+
+                // Geocode to
+                const toUrl = new URL('https://nominatim.openstreetmap.org/search');
+                toUrl.searchParams.append('q', `${to}, Turkey`);
+                toUrl.searchParams.append('format', 'json');
+                toUrl.searchParams.append('limit', '1');
+
+                const toResponse = await fetch(toUrl.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+                const toData = await toResponse.json();
+
+                if (fromData.length > 0 && toData.length > 0) {
+                    // Calculate distance with OSRM
+                    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${fromData[0].lon},${fromData[0].lat};${toData[0].lon},${toData[0].lat}?overview=false`;
+                    
+                    const osrmResponse = await fetch(osrmUrl);
+                    const osrmData = await osrmResponse.json();
+
+                    if (osrmData.code === 'Ok' && osrmData.routes && osrmData.routes.length > 0) {
+                        const route = osrmData.routes[0];
+                        const distanceKm = (route.distance / 1000).toFixed(2);
+                        const durationMin = Math.round(route.duration / 60);
+
+                        resultDiv.innerHTML = `
+                            <div class="result success">
+                                <strong>✅ Başarılı!</strong><br>
+                                <strong>Başlangıç:</strong> ${from}<br>
+                                <strong>Bitiş:</strong> ${to}<br>
+                                <strong>Mesafe:</strong> ${distanceKm} km<br>
+                                <strong>Süre:</strong> ${durationMin} dakika<br>
+                                <strong>Metod:</strong> OSRM API (Gerçek Yol)
+                            </div>
+                        `;
+                        updateStatus('osrm', true);
+                        testsPassed++;
+                    } else {
+                        resultDiv.innerHTML = '<div class="result error">❌ Rota hesaplanamadı</div>';
+                        updateStatus('osrm', false);
+                    }
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ Adresler bulunamadı</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Hata: ${error.message}</div>`;
+                updateStatus('osrm', false);
+            }
+            updateTestCount();
+        }
+
+        async function testFormats() {
+            const resultDiv = document.getElementById('result4');
+            resultDiv.innerHTML = '<div class="result loading">⏳ Test ediliyor...</div>';
+            
+            const formats = [
+                'Kadıköy, İstanbul',
+                'Beşiktaş Meydanı, İstanbul',
+                'Taksim, Beyoğlu, İstanbul',
+                'Maltepe, İstanbul',
+                'Bağdat Caddesi, Kadıköy'
+            ];
+
+            let results = '<div class="result info"><strong>📝 Format Testleri:</strong><br><br>';
+            let successCount = 0;
+
+            for (const address of formats) {
+                testsTotal++;
+                try {
+                    const url = new URL('https://nominatim.openstreetmap.org/search');
+                    url.searchParams.append('q', `${address}, Turkey`);
+                    url.searchParams.append('format', 'json');
+                    url.searchParams.append('limit', '1');
+
+                    const response = await fetch(url.toString(), {
+                        headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                    });
+                    const data = await response.json();
+
+                    if (data && data.length > 0) {
+                        results += `✅ "${address}"<br>`;
+                        successCount++;
+                        testsPassed++;
+                    } else {
+                        results += `❌ "${address}"<br>`;
+                    }
+                } catch (error) {
+                    results += `❌ "${address}" - Hata<br>`;
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+
+            results += `<br><strong>Sonuç:</strong> ${successCount}/${formats.length} başarılı</div>`;
+            resultDiv.innerHTML = results;
+            updateTestCount();
+        }
+
+        async function testSettingsScenario() {
+            const address = document.getElementById('shop-address').value;
+            const resultDiv = document.getElementById('result5');
+            
+            resultDiv.innerHTML = '<div class="result loading">⏳ Senaryo test ediliyor...</div>';
+            testsTotal++;
+            updateTestCount();
+
+            try {
+                // Step 1: Geocode address
+                const url = new URL('https://nominatim.openstreetmap.org/search');
+                url.searchParams.append('q', `${address}, Turkey`);
+                url.searchParams.append('format', 'json');
+                url.searchParams.append('limit', '1');
+
+                const response = await fetch(url.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    const result = data[0];
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <strong>✅ Ayarlar Senaryosu Başarılı!</strong><br><br>
+                            <strong>1. Adres Girildi:</strong><br>
+                            ${address}<br><br>
+                            <strong>2. Geocoding Yapıldı:</strong><br>
+                            Koordinat: ${result.lat}, ${result.lon}<br><br>
+                            <strong>3. Formatlanmış Adres:</strong><br>
+                            ${result.display_name}<br><br>
+                            <strong>4. Kaydedilebilir:</strong> ✅ Evet
+                        </div>
+                    `;
+                    testsPassed++;
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ Adres bulunamadı</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Hata: ${error.message}</div>`;
+            }
+            updateTestCount();
+        }
+
+        async function testOrderScenario() {
+            const shopLoc = document.getElementById('shop-loc').value;
+            const customerLoc = document.getElementById('customer-loc').value;
+            const resultDiv = document.getElementById('result6');
+            
+            resultDiv.innerHTML = '<div class="result loading">⏳ Sipariş senaryosu test ediliyor...</div>';
+            testsTotal++;
+            updateTestCount();
+
+            try {
+                // Geocode shop
+                const shopUrl = new URL('https://nominatim.openstreetmap.org/search');
+                shopUrl.searchParams.append('q', `${shopLoc}, Turkey`);
+                shopUrl.searchParams.append('format', 'json');
+                shopUrl.searchParams.append('limit', '1');
+
+                const shopResponse = await fetch(shopUrl.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+                const shopData = await shopResponse.json();
+
+                // Geocode customer
+                const customerUrl = new URL('https://nominatim.openstreetmap.org/search');
+                customerUrl.searchParams.append('q', `${customerLoc}, Turkey`);
+                customerUrl.searchParams.append('format', 'json');
+                customerUrl.searchParams.append('limit', '1');
+
+                const customerResponse = await fetch(customerUrl.toString(), {
+                    headers: { 'User-Agent': 'RuloPOS-Test/1.0' }
+                });
+                const customerData = await customerResponse.json();
+
+                if (shopData.length > 0 && customerData.length > 0) {
+                    // Calculate distance
+                    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${shopData[0].lon},${shopData[0].lat};${customerData[0].lon},${customerData[0].lat}?overview=false`;
+                    
+                    const osrmResponse = await fetch(osrmUrl);
+                    const osrmData = await osrmResponse.json();
+
+                    if (osrmData.code === 'Ok' && osrmData.routes && osrmData.routes.length > 0) {
+                        const route = osrmData.routes[0];
+                        const distanceKm = (route.distance / 1000).toFixed(2);
+                        const durationMin = Math.round(route.duration / 60);
+                        const estimatedFee = (20 + (parseFloat(distanceKm) * 3)).toFixed(2);
+
+                        resultDiv.innerHTML = `
+                            <div class="result success">
+                                <strong>✅ Sipariş Senaryosu Başarılı!</strong><br><br>
+                                <strong>1. Çiçekçi Konumu:</strong><br>
+                                ${shopData[0].display_name}<br><br>
+                                <strong>2. Müşteri Adresi:</strong><br>
+                                ${customerData[0].display_name}<br><br>
+                                <strong>3. Mesafe Hesaplandı:</strong><br>
+                                ${distanceKm} km (${durationMin} dakika)<br><br>
+                                <strong>4. Tahmini Ücret:</strong><br>
+                                ${estimatedFee} TL<br><br>
+                                <strong>5. Sipariş Oluşturulabilir:</strong> ✅ Evet
+                            </div>
+                        `;
+                        testsPassed++;
+                    } else {
+                        resultDiv.innerHTML = '<div class="result error">❌ Mesafe hesaplanamadı</div>';
+                    }
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ Adresler bulunamadı</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ Hata: ${error.message}</div>`;
+            }
+            updateTestCount();
+        }
+
+        // Auto-run basic tests on load
+        window.addEventListener('load', () => {
+            console.log('🗺️ Geocoding Canlı Test Sayfası Hazır!');
+            console.log('Testleri çalıştırmak için butonlara tıklayın.');
+        });
+    </script>
+</body>
+</html>

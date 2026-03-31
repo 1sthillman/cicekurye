@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == 'admin_master' ||
+        getUserData().role == 'admin'
+      );
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function getUserRole() {
+      return getUserData().role;
+    }
+    
+    function isFlowerist() {
+      return isAuthenticated() && getUserRole() == 'flowerist';
+    }
+    
+    function isCourier() {
+      return isAuthenticated() && getUserRole() == 'courier';
+    }
+    
+    // ADMIN FULL ACCESS - Admin tüm koleksiyonlara tam erişim
+    match /{document=**} {
+      allow read, write, delete: if isAdmin();
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Orders collection
+    match /orders/{orderId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Bids collection
+    match /bids/{bidId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Products (Inventory) collection
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() || isAdmin();
+      // Kullanıcılar kendi bildirimlerini silebilir
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+    }
+    
+    // Messages collection
+    match /messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Conversations collection
+    match /conversations/{conversationId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Tracking Requests collection
+    match /tracking_requests/{requestId} {
+      allow create: if isAuthenticated() && isFlowerist();
+      allow read: if isAuthenticated() && (
+        resource.data.courierId == request.auth.uid ||
+        resource.data.floweristId == request.auth.uid
+      ) || isAdmin();
+      allow list: if isAuthenticated();
+      allow delete: if isAuthenticated() && resource.data.floweristId == request.auth.uid || isAdmin();
+      allow update: if isAdmin();
+    }
+    
+    // Courier Locations collection
+    match /courier_locations/{orderId} {
+      allow write: if isAuthenticated() && isCourier() || isAdmin();
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+    
+    // Wallet Transactions collection
+    match /wallet_transactions/{transactionId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+      allow list: if isAuthenticated() || isAdmin();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Payment Intents collection
+    match /payment_intents/{paymentId} {
+      allow read: if isAuthenticated() && resource.data.customerId == request.auth.uid || isAdmin();
+      allow list: if isAuthenticated() || isAdmin();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Payment Cards collection
+    match /payment_cards/{cardId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+      allow list: if isAuthenticated() || isAdmin();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid || isAdmin();
+    }
+    
+    // Transactions collection
+    match /transactions/{transactionId} {
+      allow read: if isAuthenticated() || isAdmin();
+      allow list: if isAuthenticated() || isAdmin();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Payouts collection
+    match /payouts/{payoutId} {
+      allow read: if isAuthenticated() && resource.data.courierId == request.auth.uid || isAdmin();
+      allow list: if isAuthenticated() || isAdmin();
+      allow create: if isAuthenticated() || isAdmin();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Admin Users collection
+    match /admins/{adminId} {
+      allow read, write, delete: if isAdmin();
+    }
+    
+    // Audit Logs collection
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // System Settings collection
+    match /system_settings/{settingId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Error Logs collection
+    match /error_logs/{errorId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Analytics collection
+    match /analytics/{document=**} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Reviews collection
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Store Products collection - Herkes okuyabilir, sadece admin yazabilir
+    match /store_products/{productId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Store Purchases collection - Kullanıcılar kendi satın almalarını oluşturabilir
+    match /store_purchases/{purchaseId} {
+      allow read: if isAuthenticated();
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

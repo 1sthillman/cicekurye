@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ÇiçekKurye</string>
+    <string name="title_activity_main">ÇiçekKurye</string>
+    <string name="package_name">com.cicekurye.app</string>
+    <string name="custom_url_scheme">com.cicekurye.app</string>
+    
+    <!-- Permission Descriptions -->
+    <string name="location_permission_title">Konum İzni</string>
+    <string name="location_permission_message">Teslimat yapabilmek için konumunuza ihtiyacımız var</string>
+    <string name="background_location_permission_title">Arka Plan Konum İzni</string>
+    <string name="background_location_permission_message">Teslimat sırasında konumunuzu takip edebilmek için arka plan konum iznine ihtiyacımız var</string>
+    <string name="camera_permission_title">Kamera İzni</string>
+    <string name="camera_permission_message">Kimlik doğrulama ve ürün fotoğrafları için kamera iznine ihtiyacımız var</string>
+    <string name="notification_permission_title">Bildirim İzni</string>
+    <string name="notification_permission_message">Yeni siparişler ve teslimat güncellemeleri için bildirim iznine ihtiyacımız var</string>
+</resources>
